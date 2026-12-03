@@ -12,6 +12,8 @@ function getApp() {
   
   console.log('project_id:', serviceAccount.project_id);
   console.log('client_email:', serviceAccount.client_email);
+  console.log('private_key starts with:', serviceAccount.private_key.substring(0, 50));
+  console.log('private_key ends with:', serviceAccount.private_key.slice(-50));
   
   return admin.initializeApp({
     credential: admin.credential.cert(serviceAccount),
