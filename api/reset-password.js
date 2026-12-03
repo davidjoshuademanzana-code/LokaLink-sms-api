@@ -1,15 +1,11 @@
-import { initializeApp, cert, getApps } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
-import { getFirestore } from "firebase-admin/firestore";
+import admin from "firebase-admin";
 
-if (!getApps().length) {
-  initializeApp({
-    credential: cert(JSON.parse(process.env.SERVICE_ACCOUNT_KEY)),
+function getApp() {
+  if (admin.apps.length) return admin.apps[0];
+  return admin.initializeApp({
+    credential: admin.credential.cert(JSON.parse(process.env.SERVICE_ACCOUNT_KEY)),
   });
 }
-
-const auth = getAuth();
-const db = getFirestore();
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -20,6 +16,10 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   try {
+    const app = getApp();
+    const auth = admin.auth(app);
+    const db = admin.firestore(app);
+
     const { phone, newPassword } = req.body;
 
     if (!phone || !newPassword) {
