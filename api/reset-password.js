@@ -2,8 +2,13 @@ import admin from "firebase-admin";
 
 function getApp() {
   if (admin.apps.length) return admin.apps[0];
+  
+  const serviceAccount = JSON.parse(process.env.SERVICE_ACCOUNT_KEY);
+  // Fix private key newlines
+  serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
+  
   return admin.initializeApp({
-    credential: admin.credential.cert(JSON.parse(process.env.SERVICE_ACCOUNT_KEY)),
+    credential: admin.credential.cert(serviceAccount),
   });
 }
 
