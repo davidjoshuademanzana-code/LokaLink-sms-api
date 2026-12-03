@@ -3,17 +3,19 @@ import admin from "firebase-admin";
 function getApp() {
   if (admin.apps.length) return admin.apps[0];
   
-  console.log('SERVICE_ACCOUNT_KEY exists:', !!process.env.SERVICE_ACCOUNT_KEY);
-  console.log('SERVICE_ACCOUNT_KEY length:', process.env.SERVICE_ACCOUNT_KEY?.length);
-  
-  const rawKey = process.env.SERVICE_ACCOUNT_KEY;
-  const serviceAccount = JSON.parse(rawKey);
-  serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
+  const serviceAccount = {
+    type: "service_account",
+    project_id: process.env.FIREBASE_PROJECT_ID,
+    private_key_id: process.env.FIREBASE_PRIVATE_KEY_ID,
+    private_key: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
+    client_email: process.env.FIREBASE_CLIENT_EMAIL,
+    client_id: process.env.FIREBASE_CLIENT_ID,
+    auth_uri: "https://accounts.google.com/o/oauth2/auth",
+    token_uri: "https://oauth2.googleapis.com/token",
+  };
   
   console.log('project_id:', serviceAccount.project_id);
   console.log('client_email:', serviceAccount.client_email);
-  console.log('private_key starts with:', serviceAccount.private_key.substring(0, 50));
-  console.log('private_key ends with:', serviceAccount.private_key.slice(-50));
   
   return admin.initializeApp({
     credential: admin.credential.cert(serviceAccount),
