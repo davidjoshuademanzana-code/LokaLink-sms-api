@@ -3,9 +3,15 @@ import admin from "firebase-admin";
 function getApp() {
   if (admin.apps.length) return admin.apps[0];
   
-  const serviceAccount = JSON.parse(process.env.SERVICE_ACCOUNT_KEY);
-  // Fix private key newlines
+  console.log('SERVICE_ACCOUNT_KEY exists:', !!process.env.SERVICE_ACCOUNT_KEY);
+  console.log('SERVICE_ACCOUNT_KEY length:', process.env.SERVICE_ACCOUNT_KEY?.length);
+  
+  const rawKey = process.env.SERVICE_ACCOUNT_KEY;
+  const serviceAccount = JSON.parse(rawKey);
   serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
+  
+  console.log('project_id:', serviceAccount.project_id);
+  console.log('client_email:', serviceAccount.client_email);
   
   return admin.initializeApp({
     credential: admin.credential.cert(serviceAccount),
@@ -52,7 +58,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({ success: true, message: 'Password updated successfully' });
   } catch (error) {
-    console.error('Password reset error:', error);
+    console.error('Password reset error:', error.message);
     return res.status(500).json({ error: error.message || 'Failed to reset password' });
   }
 }
