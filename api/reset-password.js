@@ -35,23 +35,29 @@ export default async function handler(req, res) {
     const auth = admin.auth(app);
     const db = admin.firestore(app);
 
-    const { phone, newPassword } = req.body;
+    const { phone, email, newPassword } = req.body;
 
-    if (!phone || !newPassword) {
-      return res.status(400).json({ error: 'Phone and new password are required' });
+    if ((!phone && !email) || !newPassword) {
+      return res.status(400).json({ error: 'Phone or email and new password are required' });
     }
 
     if (newPassword.length < 8) {
       return res.status(400).json({ error: 'Password must be at least 8 characters' });
     }
 
-    const usersSnap = await db.collection('users').where('phone', '==', phone).limit(1).get();
+    let userEmail;
 
-    if (usersSnap.empty) {
-      return res.status(404).json({ error: 'No account found with this phone number' });
+    if (email) {
+      // Email user - find by email directly
+      userEmail = email;
+    } else {
+      // Phone user - find loginEmail from users collection
+      const usersSnap = await db.collection('users').where('phone', '==', phone).limit(1).get();
+      if (usersSnap.empty) {
+        return res.status(404).json({ error: 'No account found with this phone number' });
+      }
+      userEmail = usersSnap.docs[0].data().loginEmail;
     }
-
-    const userEmail = usersSnap.docs[0].data().loginEmail;
 
     if (!userEmail) {
       return res.status(400).json({ error: 'No email associated with this account' });
