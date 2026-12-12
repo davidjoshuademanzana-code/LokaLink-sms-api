@@ -51,12 +51,40 @@ export default async function handler(req, res) {
       // Email user - find by email directly
       userEmail = email;
     } else {
-      // Phone user - find loginEmail from users collection
-      const usersSnap = await db.collection('users').where('phone', '==', phone).limit(1).get();
-      if (usersSnap.empty) {
+      // Phone user - find by phone field OR loginEmail field
+      let userDoc = null;
+      
+      // First try exact phone match
+      const phoneSnap = await db.collection('users').where('phone', '==', phone).limit(1).get();
+      if (!phoneSnap.empty) {
+        userDoc = phoneSnap.docs[0];
+      } else {
+        // Try extracting phone number variants for loginEmail search
+        // Phone might be 09947117659 -> loginEmail might be 9947117659@phone.lokalink.com
+        let phoneVariants = [phone];
+        
+        if (phone.startsWith('09') && phone.length === 11) {
+          // Remove leading 0: 09947117659 -> 9947117659
+          phoneVariants.push(phone.substring(1));
+        } else if (phone.length === 10 && !phone.startsWith('0')) {
+          // Add leading 0: 9947117659 -> 09947117659
+          phoneVariants.push('0' + phone);
+        }
+        
+        // Search by loginEmail pattern for each variant
+        for (const variant of phoneVariants) {
+          const loginEmailSnap = await db.collection('users').where('loginEmail', '==', variant + '@phone.lokalink.com').limit(1).get();
+          if (!loginEmailSnap.empty) {
+            userDoc = loginEmailSnap.docs[0];
+            break;
+          }
+        }
+      }
+      
+      if (!userDoc) {
         return res.status(404).json({ error: 'No account found with this phone number' });
       }
-      userEmail = usersSnap.docs[0].data().loginEmail;
+      userEmail = userDoc.data().loginEmail;
     }
 
     if (!userEmail) {
